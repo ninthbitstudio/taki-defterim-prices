@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Taki Defterim price service v1: latest.json",
+  "type": "object",
+  "required": ["schemaVersion", "updatedAt", "quotes", "recent", "archive"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "updatedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" },
+    "quotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["instrument", "date", "value", "source"],
+        "properties": {
+          "instrument": { "enum": ["eur_try", "usd_try", "gold_gram_24k"] },
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "value": { "type": "string", "pattern": "^\\d+(\\.\\d{1,6})?$" },
+          "source": { "enum": ["ecb", "ecb+exchange_api"] }
+        }
+      }
+    },
+    "recent": {
+      "type": "object",
+      "required": ["columns", "rows"],
+      "properties": {
+        "columns": { "type": "array", "items": { "type": "string" } },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": ["string", "null"], "pattern": "^(\\d{4}-\\d{2}-\\d{2}|\\d+(\\.\\d{1,6})?)$" }
+          }
+        }
+      }
+    },
+    "archive": {
+      "type": "object",
+      "required": ["path", "revision", "firstDate", "lastDate", "goldFirstDate", "sha256", "sizeBytes"],
+      "properties": {
+        "path": { "const": "history/daily.json" },
+        "revision": { "type": "integer", "minimum": 1 },
+        "firstDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "lastDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "goldFirstDate": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sizeBytes": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

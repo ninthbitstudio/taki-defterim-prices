@@ -1,0 +1,9 @@
+# Keeps the commit-pinned GitHub Actions current. The scripts have no dependencies.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
