@@ -63,6 +63,23 @@ from 2024-03-04 only (the exchange-api archive starts on 2024-03-02). See [`DATA
 4. Only if everything passed, the files are written (atomically), committed to `main` (only `public/`), deployed to
    Pages and the jsDelivr cache is purged. A failed job sends the repository owner an e-mail from GitHub.
 
+## Recovery after a real market move (check C2 stuck)
+
+A real move of more than 15 % in one day makes check C2 fail on every run, so nothing new is published. The service does
+not heal itself on purpose: a person has to confirm the move.
+
+1. Open the failed `update-prices` run and read the `C2: ... on YYYY-MM-DD` line. Note the date.
+2. Confirm that the move is real (for example on the ECB website or in the news). If it is a data error, do nothing:
+   the source usually corrects itself, and the next scheduled run publishes.
+3. Actions, `update-prices`, **Run workflow**, enter that date as `accept_change_on` (format `YYYY-MM-DD`).
+   Check C2 is skipped for that single day (rates and gold); C3 and all other days are still checked. The value is
+   passed through an environment variable and validated twice (shell and Python).
+4. If the gold value of that day was empty in that run (a warning says so), run the workflow again with the same date,
+   otherwise the next gold check compares it with the old level and stops again.
+5. Leave the input empty again for normal runs. The run prints a warning that C2 was skipped.
+
+Locally: `python -m price_service update --public public --accept-change-on YYYY-MM-DD`.
+
 ## Run it yourself
 
 Python 3.11+, standard library only (no `pip install`).

@@ -23,6 +23,7 @@ from .model import (
     EUR_TRY,
     GOLD_BACKFILL_DAYS,
     GOLD_FIRST_DATE,
+    GOLD_OFFSET_DAYS,
     GOLD_GRAM_24K,
     LATEST_PATH,
     QUOTE_SOURCES,
@@ -166,7 +167,11 @@ def rates_for(ecb: fetch_ecb.EcbDay, previous: Day | None, check_change: bool) -
 
 
 def gold_for(
-    day: Day, xau: fetch_xau.XauDay | None, previous_gold: Decimal | None, report: Report
+    day: Day,
+    xau: fetch_xau.XauDay | None,
+    previous_gold: Decimal | None,
+    report: Report,
+    check_change: bool = True,
 ) -> Decimal | None:
     """Gram gold of one day or None (not available / C1 failed). C2/C3 problems raise PublishAbort."""
     if day.date < GOLD_FIRST_DATE:
@@ -181,7 +186,8 @@ def gold_for(
         return None
     gold = derive.gold_gram_24k(xau.xau_usd, day.usd_try)
     validate.check_range(GOLD_GRAM_24K, gold, validate.GOLD_RANGE, day.date)
-    validate.check_change(GOLD_GRAM_24K, gold, previous_gold, day.date)
+    if check_change:
+        validate.check_change(GOLD_GRAM_24K, gold, previous_gold, day.date)
     return gold
 
 
@@ -200,9 +206,14 @@ def update(
     http_get: HttpGet,
     public_dir: Path,
     now: dt.datetime,
-    gold_offset_days: int = 0,
+    gold_offset_days: int = GOLD_OFFSET_DAYS,
+    accept_change_on: dt.date | None = None,
 ) -> Report:
-    """Appends ECB days newer than the archive and retries missing gold of the last days. Raises PublishAbort."""
+    """Appends ECB days newer than the archive and retries missing gold of the last days. Raises PublishAbort.
+
+    `accept_change_on`: the one day for which the C2 check (move of more than 15 %) is skipped, after the owner has
+    confirmed that a real market move happened. Every other day is still checked.
+    """
     state = load_state(public_dir)
     if state is None or not state.days:
         raise PublishAbort("no archive yet: run the backfill workflow first")
@@ -210,7 +221,7 @@ def update(
     days = list(state.days)
 
     for ecb in (e for e in fetch_ecb.fetch_recent(http_get) if e.date > days[-1].date):
-        days.append(rates_for(ecb, days[-1], check_change=True))
+        days.append(rates_for(ecb, days[-1], check_change=ecb.date != accept_change_on))
         report.added_days += 1
 
     # Gold for new days and for recent days that still have none (exchange-api publishes late sometimes).
@@ -220,7 +231,7 @@ def update(
         if day.gold_gram_24k is not None or day.date < GOLD_FIRST_DATE:
             continue
         xau = fetch_xau.fetch_day(http_get, day.date + dt.timedelta(days=gold_offset_days))
-        gold = gold_for(day, xau, _previous_gold(days, index), report)
+        gold = gold_for(day, xau, _previous_gold(days, index), report, check_change=day.date != accept_change_on)
         if gold is not None:
             days[index] = _with_gold(day, gold)
             if index < len(state.days):
@@ -239,7 +250,7 @@ def backfill(
     http_get: HttpGet,
     public_dir: Path,
     now: dt.datetime,
-    gold_offset_days: int = 0,
+    gold_offset_days: int = GOLD_OFFSET_DAYS,
     workers: int = 8,
 ) -> Report:
     """Rebuilds the whole archive from the ECB history. Historic ECB moves (e.g. 2001) are not C2-checked."""

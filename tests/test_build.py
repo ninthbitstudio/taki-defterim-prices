@@ -111,6 +111,22 @@ class UpdateTest(unittest.TestCase):
             self.run_update()
         self.assertEqual(snapshot(self.public), before)
 
+    def test_accept_change_on_skips_c2_for_that_day_only(self):
+        self.http.add_ecb_90d({D15: ("70.0", "1.0690")})  # +28 % EUR/TRY, a "real" jump
+        self.http.add_xau(D15, "3650.5", "65.5000")
+        with self.assertRaises(PublishAbort):
+            self.run_update(accept_change_on=D14)  # a different day does not help
+        report = self.run_update(accept_change_on=D15)
+        self.assertEqual(report.added_days, 1)
+        rows = read(self.public, "history/daily.json")["rows"]
+        self.assertEqual(rows[-1][:2], ["2026-12-15", "70"])
+        self.assertIsNotNone(rows[-1][3])  # gold of the accepted day is not C2-checked either
+
+    def test_accept_change_on_does_not_cover_the_following_days(self):
+        self.http.add_ecb_90d({D15: ("70.0", "1.0690"), D16: ("90.0", "1.0704")})  # +28 %, then +28 % again
+        with self.assertRaises(PublishAbort):
+            self.run_update(accept_change_on=D15)
+
     def test_c3_missing_or_non_positive_rate_aborts(self):
         before = snapshot(self.public)
         for try_rate in ("0", "-3"):

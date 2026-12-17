@@ -5,8 +5,24 @@ from __future__ import annotations
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 USER_AGENT = "taki-defterim-prices/1 (data build)"
+
+
+MAX_RESPONSE_BYTES = 20 * 1024 * 1024  # the largest source (the ECB history zip) is well below this
+
+
+class _HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
+    """Refuses redirects to anything but https."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        if urlsplit(newurl).scheme != "https":
+            raise urllib.error.URLError("redirect to a non-https address refused")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_HttpsOnlyRedirects)
 
 
 class SourceError(Exception):
@@ -21,8 +37,11 @@ def http_get(url: str, timeout: float = 30.0, attempts: int = 3) -> bytes:
     for attempt in range(1, attempts + 1):
         try:
             request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (https checked above)
-                return response.read()
+            with _OPENER.open(request, timeout=timeout) as response:
+                body = response.read(MAX_RESPONSE_BYTES + 1)
+            if len(body) > MAX_RESPONSE_BYTES:
+                raise SourceError("response too large")  # not retried: a bigger answer will not shrink
+            return body
         except urllib.error.HTTPError as error:
             last = error
             if error.code < 500 and error.code != 429:

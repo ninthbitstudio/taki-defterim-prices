@@ -31,6 +31,9 @@ GOLD_FIRST_DATE = dt.date(2024, 3, 2)
 ARCHIVE_PATH = "history/daily.json"
 LATEST_PATH = "latest.json"
 RECENT_DAYS = 31  # ECB business days repeated inside latest.json
+# exchange-api file date minus ECB date (0 = the file of the same day). One value for `update` and `backfill`; change it
+# here only if the backtest-alignment workflow shows that the D+1 file matches the ECB rate better.
+GOLD_OFFSET_DAYS = 0
 GOLD_BACKFILL_DAYS = 7  # a missing gold value of the last N published days is retried on every run
 
 

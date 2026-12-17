@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import sys
 from pathlib import Path
 
@@ -27,18 +28,36 @@ def _annotate(report: build.Report) -> None:
     )
 
 
+def _iso_date(text: str) -> dt.date:
+    """Strict YYYY-MM-DD (the value comes from a workflow input)."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        raise argparse.ArgumentTypeError("expected YYYY-MM-DD")
+    try:
+        return dt.date.fromisoformat(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("not a valid date") from error
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="price_service")
     parser.add_argument("command", choices=["update", "backfill", "check", "backtest"])
     parser.add_argument("--public", default="public", type=Path, help="published directory (default: public)")
-    parser.add_argument("--gold-offset-days", default=0, type=int, help="exchange-api file date minus ECB date")
+    parser.add_argument(
+        "--accept-change-on",
+        default=None,
+        type=_iso_date,
+        metavar="YYYY-MM-DD",
+        help="update only: skip the C2 check (move > 15 %%) for this one day after a confirmed real market move",
+    )
     args = parser.parse_args(argv)
+    if args.accept_change_on is not None and args.command != "update":
+        parser.error("--accept-change-on is only valid for update")
     now = dt.datetime.now(dt.timezone.utc)
     try:
         if args.command == "update":
-            _annotate(build.update(http_get, args.public, now, args.gold_offset_days))
+            _annotate(build.update(http_get, args.public, now, accept_change_on=args.accept_change_on))
         elif args.command == "backfill":
-            _annotate(build.backfill(http_get, args.public, now, args.gold_offset_days))
+            _annotate(build.backfill(http_get, args.public, now))
         elif args.command == "backtest":
             print(backtest.report_text(backtest.run(http_get)))
         else:
