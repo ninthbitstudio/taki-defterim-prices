@@ -13,20 +13,20 @@ USER_AGENT = "taki-defterim-prices/1 (data build)"
 MAX_RESPONSE_BYTES = 20 * 1024 * 1024  # the largest source (the ECB history zip) is well below this
 
 
+class SourceError(Exception):
+    """A source could not be read (network, HTTP status). Carries no response content."""
+
+
 class _HttpsOnlyRedirects(urllib.request.HTTPRedirectHandler):
     """Refuses redirects to anything but https."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
         if urlsplit(newurl).scheme != "https":
-            raise urllib.error.URLError("redirect to a non-https address refused")
+            raise SourceError("redirect to a non-https address refused")  # not retried: it will not change
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 _OPENER = urllib.request.build_opener(_HttpsOnlyRedirects)
-
-
-class SourceError(Exception):
-    """A source could not be read (network, HTTP status). Carries no response content."""
 
 
 def http_get(url: str, timeout: float = 30.0, attempts: int = 3) -> bytes:

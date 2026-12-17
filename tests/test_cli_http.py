@@ -1,6 +1,7 @@
 import argparse
 import inspect
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 
@@ -32,8 +33,27 @@ class HttpTest(unittest.TestCase):
     def test_redirect_to_non_https_is_refused(self):
         handler = http._HttpsOnlyRedirects()  # noqa: SLF001
         request = urllib.request.Request("https://example.invalid/a")
-        with self.assertRaises(urllib.error.URLError):
+        with self.assertRaises(http.SourceError):
             handler.redirect_request(request, None, 302, "Found", {}, "http://example.invalid/b")
+
+    def test_refused_redirect_is_not_retried(self):
+        with (
+            mock.patch.object(http._OPENER, "open", side_effect=http.SourceError("refused")) as opener,  # noqa: SLF001
+            mock.patch.object(http.time, "sleep") as sleep,
+            self.assertRaises(http.SourceError),
+        ):
+            http.http_get("https://example.invalid/x", attempts=3)
+        self.assertEqual(opener.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_network_errors_are_still_retried(self):
+        with (
+            mock.patch.object(http._OPENER, "open", side_effect=urllib.error.URLError("down")) as opener,  # noqa: SLF001
+            mock.patch.object(http.time, "sleep"),
+            self.assertRaises(http.SourceError),
+        ):
+            http.http_get("https://example.invalid/x", attempts=3)
+        self.assertEqual(opener.call_count, 3)
 
     def test_redirect_to_https_is_followed(self):
         handler = http._HttpsOnlyRedirects()  # noqa: SLF001
