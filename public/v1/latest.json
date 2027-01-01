@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T21:39:04Z",
+  "updatedAt": "2027-01-01T00:28:20Z",
   "quotes": [
     {
       "instrument": "eur_try",
-      "date": "2026-12-30",
-      "value": "54.7889",
+      "date": "2026-12-31",
+      "value": "54.8701",
       "source": "ecb"
     },
     {
       "instrument": "usd_try",
-      "date": "2026-12-30",
-      "value": "51.702274",
+      "date": "2026-12-31",
+      "value": "51.8376",
       "source": "ecb"
     },
     {
       "instrument": "gold_gram_24k",
-      "date": "2026-12-30",
-      "value": "5926.63",
+      "date": "2026-12-31",
+      "value": "5945.06",
       "source": "ecb+exchange_api"
     }
   ],
@@ -29,12 +29,6 @@
       "gold_gram_24k"
     ],
     "rows": [
-      [
-        "2026-11-17",
-        "55.3987",
-        "50.412867",
-        "6283.82"
-      ],
       [
         "2026-11-18",
         "55.3197",
@@ -214,6 +208,12 @@
         "54.7889",
         "51.702274",
         "5926.63"
+      ],
+      [
+        "2026-12-31",
+        "54.8701",
+        "51.8376",
+        "5945.06"
       ]
     ]
   },
@@ -221,9 +221,9 @@
     "path": "history/daily.json",
     "revision": 1,
     "firstDate": "1999-01-04",
-    "lastDate": "2026-12-30",
+    "lastDate": "2026-12-31",
     "goldFirstDate": "2024-03-04",
-    "sha256": "f49121a2f55a42c504eeb6d601b524bb68743ffaeb6448a8339816379e5da28d",
-    "sizeBytes": 299076
+    "sha256": "9d90ba9c96b83e7dd0c7270ab83f1d84c5cebb0c8837b8fa0232809993463755",
+    "sizeBytes": 299122
   }
 }
